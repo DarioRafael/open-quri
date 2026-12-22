@@ -8,7 +8,13 @@
 
 import re
 from collections.abc import Sequence
-from typing import Literal
+from dataclasses import dataclass, replace
+from typing import Any, Literal
+
+from pydantic_ai import RunContext
+from pydantic_ai.capabilities import AbstractCapability
+from pydantic_ai.messages import ModelRequest, ToolReturnPart, UserPromptPart
+from pydantic_ai.models import ModelRequestContext
 
 from quri_chat_core.domain.entities.message import Message
 from quri_chat_core.domain.value_objects.message_role import MessageRole
@@ -111,3 +117,40 @@ def response_language_instruction(language: ResponseLanguage) -> str:
         "names the student must find in the materials (material titles, UI labels, commands), "
         f"and add a {name} translation in parentheses the first time each one appears."
     )
+
+
+def response_language_reminder(language: ResponseLanguage) -> str:
+    """ツールの結果（日本語）を読んだ直後に、回答の言語を思い出させる短い一文を返す。"""
+    name = _LANGUAGE_NAMES[language]
+    return (
+        f"Reminder: the results above may be in Japanese, "
+        f"but write your answer to the student in {name}."
+    )
+
+
+@dataclass
+class ResponseLanguageReminder(AbstractCapability[Any]):
+    """ツールの結果を返すリクエストの最後に、回答の言語を思い出させる一文を足す。
+
+    最初の指示だけでは、長い日本語の検索結果を読んだあとに日本語へ流れることがある。
+    モデルが最後に読む位置に置く。送るリクエストにだけ足し、会話の履歴には残さない。
+    """
+
+    language: ResponseLanguage
+
+    async def before_model_request(
+        self,
+        ctx: RunContext[Any],  # noqa: ARG002 -- フックの呼び出しの形
+        request_context: ModelRequestContext,
+    ) -> ModelRequestContext:
+        messages = request_context.messages
+        last = messages[-1] if messages else None
+        if not isinstance(last, ModelRequest) or not any(
+            isinstance(part, ToolReturnPart) for part in last.parts
+        ):
+            return request_context
+        reminded = replace(
+            last,
+            parts=[*last.parts, UserPromptPart(content=response_language_reminder(self.language))],
+        )
+        return replace(request_context, messages=[*messages[:-1], reminded])

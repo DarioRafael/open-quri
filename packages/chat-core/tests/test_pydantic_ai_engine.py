@@ -56,7 +56,10 @@ from quri_chat_core.infrastructure.pydantic_ai_engine import (
     _USER_VISIBLE_TOOLS,
     PydanticAIChatEngine,
 )
-from quri_chat_core.infrastructure.response_language import response_language_instruction
+from quri_chat_core.infrastructure.response_language import (
+    response_language_instruction,
+    response_language_reminder,
+)
 from tests.conftest import make_scripted_chat_model
 
 
@@ -245,6 +248,47 @@ class TestResponseLanguageInstruction:
     async def test_言語を決められない質問では指示を足さない(self) -> None:
         instructions = await self._instructions_sent("uv run pytest")
         assert instructions == _BASE_SYSTEM_PROMPT
+
+    async def _requests_after_tool(self, message: str) -> list[ModelRequest]:
+        """ツールを 1 回呼んだあと回答するモデルで、モデルが受け取った最後のリクエストを順に返す"""
+        last_requests: list[ModelRequest] = []
+
+        async def stream_fn(  # pragma: no cover
+            messages: list[ModelMessage], _info: AgentInfo
+        ) -> AsyncIterator[str | dict[int, DeltaToolCall]]:
+            last = messages[-1]
+            assert isinstance(last, ModelRequest)
+            last_requests.append(last)
+            if not any(isinstance(part, ToolReturnPart) for part in last.parts):
+                yield {
+                    0: DeltaToolCall(
+                        name=_ANSWER_BASIS_TOOL_NAME,
+                        json_args=json.dumps(
+                            {"answer_type": "general_knowledge", "used_block_ids": []}
+                        ),
+                        tool_call_id="call_basis",
+                    )
+                }
+                return
+            yield "Respuesta"
+
+        engine = PydanticAIChatEngine(model=FunctionModel(stream_function=stream_fn))
+        async for _ in engine.stream_response(message, (), resolved_scope=None):
+            pass
+        return last_requests
+
+    @staticmethod
+    def _user_texts(request: ModelRequest) -> list[str]:
+        return [str(part.content) for part in request.parts if isinstance(part, UserPromptPart)]
+
+    async def test_ツールの結果のすぐあとで回答の言語を思い出させる(self) -> None:
+        first, after_tool = await self._requests_after_tool("¿Cómo detengo Codespaces?")
+        assert response_language_reminder("es") not in self._user_texts(first)
+        assert self._user_texts(after_tool)[-1] == response_language_reminder("es")
+
+    async def test_言語を決められない質問では思い出させない(self) -> None:
+        _, after_tool = await self._requests_after_tool("uv run pytest")
+        assert self._user_texts(after_tool) == []
 
 
 class TestFiguresEnabled:

@@ -69,6 +69,7 @@ from quri_chat_core.infrastructure.figure_instructions import (
 from quri_chat_core.infrastructure.figure_load_limits import FigureLoadLimits
 from quri_chat_core.infrastructure.figure_review import FigureBlockReviewer, review_figure
 from quri_chat_core.infrastructure.response_language import (
+    ResponseLanguageReminder,
     resolve_response_language,
     response_language_instruction,
 )
@@ -368,7 +369,14 @@ class PydanticAIChatEngine:
             instructions=instructions,
             deps_type=AgentRunState,
             tools=[*tools, *self._extra_tools, record_answer_basis],
-            capabilities=list(self._capabilities),
+            capabilities=[
+                *self._capabilities,
+                *(
+                    [ResponseLanguageReminder(response_language)]
+                    if response_language is not None
+                    else []
+                ),
+            ],
         )
 
         pydantic_history = self._convert_history(history)
