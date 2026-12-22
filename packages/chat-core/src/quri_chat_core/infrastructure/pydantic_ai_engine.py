@@ -68,6 +68,10 @@ from quri_chat_core.infrastructure.figure_instructions import (
 )
 from quri_chat_core.infrastructure.figure_load_limits import FigureLoadLimits
 from quri_chat_core.infrastructure.figure_review import FigureBlockReviewer, review_figure
+from quri_chat_core.infrastructure.response_language import (
+    resolve_response_language,
+    response_language_instruction,
+)
 from quri_chat_core.infrastructure.trace_record import TraceSink, build_trace_record
 
 logger = logging.getLogger(__name__)
@@ -349,6 +353,10 @@ class PydanticAIChatEngine:
         instructions = self._build_system_prompt(
             resolved_scope, figures_enabled=self._figures_enabled
         )
+        # 教材が日本語のため、言語の判定をモデルに任せると日本語で答えやすい。コードで決めて明示する
+        response_language = resolve_response_language(message, history)
+        if response_language is not None:
+            instructions = f"{instructions}\n\n{response_language_instruction(response_language)}"
         if self._extra_instructions:
             instructions = f"{instructions}\n\n{self._extra_instructions}"
 

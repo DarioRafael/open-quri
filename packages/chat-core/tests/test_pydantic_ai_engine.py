@@ -56,6 +56,7 @@ from quri_chat_core.infrastructure.pydantic_ai_engine import (
     _USER_VISIBLE_TOOLS,
     PydanticAIChatEngine,
 )
+from quri_chat_core.infrastructure.response_language import response_language_instruction
 from tests.conftest import make_scripted_chat_model
 
 
@@ -218,6 +219,32 @@ class TestBuildSystemPrompt:
         assert result.startswith(_BASE_SYSTEM_PROMPT)
         assert "コース『機械学習入門』" in result
         assert "講義『線形回帰』" in result
+
+
+class TestResponseLanguageInstruction:
+    """質問の言語で答えるよう、毎回の指示に入れるかのテスト"""
+
+    async def _instructions_sent(self, message: str) -> str:
+        sent: list[str] = []
+
+        async def capture(  # pragma: no cover
+            _messages: list[ModelMessage], info: AgentInfo
+        ) -> AsyncIterator[str]:
+            sent.append(info.instructions or "")
+            yield "回答"
+
+        engine = PydanticAIChatEngine(model=FunctionModel(stream_function=capture))
+        async for _ in engine.stream_response(message, (), resolved_scope=None):
+            pass
+        return sent[0]
+
+    async def test_スペイン語の質問ではスペイン語で答える指示を渡す(self) -> None:
+        instructions = await self._instructions_sent("¿Cómo detengo Codespaces?")
+        assert response_language_instruction("es") in instructions
+
+    async def test_言語を決められない質問では指示を足さない(self) -> None:
+        instructions = await self._instructions_sent("uv run pytest")
+        assert instructions == _BASE_SYSTEM_PROMPT
 
 
 class TestFiguresEnabled:
