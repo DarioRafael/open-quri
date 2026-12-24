@@ -1,0 +1,170 @@
+# 教材の用語の対訳表（日本語・スペイン語・英語の 3 列のタブ区切り）。別名は | で区切り、日本語の列の先頭を検索に使う。
+# 索引に多く出てくる用語と講座の用語集から選んだ。SEARCH_MODE=hybrid と GLOSSARY_PATH で使う。
+AIエンジニアリング	ingeniería de IA	AI engineering
+評価と改善のサイクル|改善サイクル	ciclo de evaluación y mejora|ciclo de mejora	evaluation and improvement cycle|improvement cycle
+大規模言語モデル|言語モデル	modelo de lenguaje|modelo de lenguaje grande	large language model|language model
+基盤モデル	modelo base|modelo fundacional	foundation model|base model
+モデル	modelo	model
+トークン	token	token
+トークン数|入力トークン|出力トークン	número de tokens|tokens de entrada|tokens de salida	token count|input tokens|output tokens
+コンテキストウィンドウ|コンテキスト	ventana de contexto|contexto	context window|context
+プロンプト	prompt|instrucción	prompt
+システムプロンプト	prompt del sistema|instrucciones del sistema	system prompt|system instructions
+ハルシネーション	alucinación	hallucination
+APIキー	clave de API|clave API	API key
+環境変数	variable de entorno	environment variable
+レート制限	límite de tasa|límite de uso|límite de peticiones	rate limit
+ブランチ|作業ブランチ	rama|rama de trabajo	branch|working branch
+プルリクエスト	pull request|solicitud de cambios	pull request
+フォーク	fork|bifurcación	fork
+コミット	commit|confirmación	commit
+マージ	fusionar|merge	merge
+リポジトリ|演習リポジトリ	repositorio	repository|repo
+タグ	etiqueta git|tag	tag
+コーディングエージェント	agente de programación|agente de código	coding agent
+コード補完	autocompletado de código	code completion
+事前学習	preentrenamiento	pre-training|pretraining
+ファインチューニング|追加学習	ajuste fino|fine-tuning	fine-tuning|fine tuning
+教師ありファインチューニング	ajuste fino supervisado	supervised fine-tuning
+LoRA	LoRA|adaptación de bajo rango	LoRA|low-rank adaptation
+ランク	rango	rank
+量子化	cuantización	quantization
+学習率	tasa de aprendizaje	learning rate
+エポック|エポック数	época|épocas	epoch|epochs
+過学習	sobreajuste	overfitting
+学習データ	datos de entrenamiento	training data
+重み	pesos	weights
+固定	congelar|congelado|fijo	freeze|frozen
+差分	delta|diferencial	delta|diff
+パラメータ|パラメータ数	parámetro|número de parámetros	parameter|parameter count
+エージェント|AIエージェント	agente	agent
+エージェントループ|ループ	bucle del agente|bucle|ciclo del agente	agent loop|loop
+ツール|ツール呼び出し|ツールコール	herramienta|llamada a herramienta	tool|tool call|function calling
+ツールの説明文|ツール定義	descripción de la herramienta|definición de la herramienta	tool description|tool definition|tool schema
+構造化出力	salida estructurada	structured output
+ハーネス	arnés	harness
+サブエージェント|親エージェント	subagente|agente padre	subagent|parent agent
+ガードレール	barrera de seguridad|salvaguarda	guardrail
+MCPサーバー	servidor MCP	MCP server
+MCPクライアント	cliente MCP	MCP client
+トランスポート	transporte	transport
+設定ファイル	archivo de configuración	config file|configuration file
+外部ツール	herramienta externa	external tool
+評価セット|評価データ	conjunto de evaluación|datos de evaluación	evaluation set|eval set
+評価	evaluación|evaluar	evaluation|evaluate
+エッジケース	caso límite	edge case
+ルーブリック|採点基準	rúbrica|criterios de calificación	rubric|grading criteria
+採点	calificación|calificar	grading|scoring
+LLM採点	juez LLM|LLM como juez|calificación con LLM	LLM as a judge|LLM judge
+一致率	tasa de acuerdo|concordancia	agreement rate
+要確認	revisión necesaria|requiere revisión	needs review|unsure
+バイアス|偏り	sesgo	bias
+位置バイアス|順番のバイアス	sesgo de posición|sesgo de orden	position bias|order bias
+長さのバイアス	sesgo de longitud	length bias
+自分びいき	sesgo de autopreferencia	self-preference bias
+正答率	exactitud|tasa de aciertos	accuracy
+ベンチマーク|公開ベンチマーク	benchmark|referencia	benchmark
+ベースライン	línea base	baseline
+指標	métrica|indicador	metric
+平均	promedio|media	average|mean
+品質ゲート|ゲート	puerta de calidad|compuerta de calidad|gate	quality gate|gate
+段階	etapa|fase	stage|step
+退行|退行ケース	regresión|caso de regresión|casos de regresión	regression|regression case|regression test
+判定ルール|判定|ルール	regla de evaluación|regla|veredicto	rule|judging rule|check
+合格|合格ライン	aprobar|aprobado|umbral de aprobación	pass|passing threshold
+不合格|失敗	reprobar|fallar|fallo	fail|failure
+終了コード	código de salida	exit code
+出典	fuente|cita|referencia	source|citation
+根拠	fundamento|evidencia|sustento	grounding|evidence|basis
+検索	búsqueda|buscar	search|retrieval
+ベクトル検索	búsqueda vectorial|búsqueda semántica	vector search|semantic search
+検索ツール	herramienta de búsqueda	search tool
+チャンク	fragmento|trozo	chunk
+自動テスト|テスト	prueba automática|prueba|test	automated test|test
+テスト実行	ejecución de pruebas	test run
+トレース	traza|rastro	trace
+ログ	registro|log	log
+MLOps|ライフサイクル管理	MLOps|gestión del ciclo de vida	MLOps|lifecycle management
+監視	monitoreo|supervisión	monitoring
+運用	operación|operar	operations
+本番	producción	production
+デプロイ|初回デプロイ|再デプロイ	despliegue|desplegar	deploy|deployment
+リリース	lanzamiento|publicación	release
+バージョン管理|バージョン	control de versiones|versión	version control|version
+予備のモデル|既定モデル	modelo de respaldo|modelo alternativo|modelo por defecto	backup model|fallback model|default model
+障害	falla|caída|incidente	outage|failure
+切り替え	cambiar|conmutar	switch|fallback
+費用|コスト|推論コスト	costo|coste|costo de inferencia	cost|inference cost
+クラウド|クラウド事業者	nube|proveedor de nube	cloud|cloud provider
+マネージドサービス|マネージド基盤	servicio administrado	managed service
+仮想サーバー|仮想マシン	servidor virtual|máquina virtual	virtual server|virtual machine
+サーバー	servidor	server
+アプリ|アプリケーション	aplicación|app	app|application
+リソース|資源	recurso|recursos	resource|resources
+片付け|削除	limpieza|limpiar|eliminar|elimino|borrar|borro|destruir	cleanup|clean up|delete|tear down
+権限	permiso|permisos	permission|permissions
+認証|ログイン	autenticación|iniciar sesión	authentication|login|sign in
+アカウント	cuenta	account
+セキュリティ	seguridad	security
+ネットワーク	red	network
+データベース	base de datos	database
+ストレージ|保存先	almacenamiento|lugar de guardado	storage
+state	estado de terraform|archivo de estado|state	terraform state|state
+コード	código	code
+コマンド|コマンド実行	comando|ejecutar comando	command
+ターミナル	terminal	terminal
+ファイル	archivo	file
+ライブラリ	biblioteca|librería	library
+関数	función	function
+引数	argumento	argument
+ノートブック	cuaderno|notebook	notebook
+ランタイム	entorno de ejecución|runtime	runtime
+セッション	sesión	session
+起動	iniciar|inicio|arrancar|arranco|levantar|levanto	start|launch|run
+停止	detener|detengo|parar|apagar|apago	stop
+実行	ejecutar|correr	run|execute
+設定	configuración|configurar	settings|configuration
+環境	entorno	environment
+画面	pantalla	screen
+ボタン	botón	button
+ブラウザ	navegador	browser
+講義	clase|lección|conferencia	lecture|class
+講義資料|資料|教材	material de la clase|diapositivas|materiales	lecture slides|materials|course materials
+演習|演習資料	ejercicio|práctica|material del ejercicio	exercise|hands-on|exercise materials
+文字起こし|音声書き起こし	transcripción	transcript
+宿題	tarea|deberes	homework|assignment
+基礎	básico|nivel básico	basic
+実装	implementación|implementar	implementation
+発展	avanzado|nivel avanzado	advanced
+課題	tarea|desafío|asignación	assignment|task
+最終課題	proyecto final|trabajo final	final project|final assignment
+提出	entrega|entregar|entrego|enviar	submission|submit
+締切|期限	fecha límite|plazo	deadline|due date
+遅延提出|late submission	entrega tardía|entrega atrasada	late submission
+出欠アンケート|出席アンケート|アンケート	encuesta de asistencia|encuesta	attendance survey|survey
+修了|修了要件	completar el curso|requisitos para aprobar	completion|completion requirements
+受講生	estudiante|alumno	student
+講師	profesor|instructor	instructor
+質問	pregunta|preguntar	question|ask
+回答	respuesta|responder	answer|response
+チーム|個人	equipo|individual	team|individual
+クイズ	cuestionario|quiz	quiz
+チャットボット|講義チャットボット	chatbot|asistente	chatbot
+受講の手引き	guía del estudiante|guía del curso	student guide
+問題設定	definición del problema|planteamiento del problema	problem definition|problem setting
+データ収集	recolección de datos|recopilación de datos	data collection
+モデル学習|学習	entrenamiento del modelo|entrenamiento|aprendizaje	model training|training
+改善	mejora|mejorar	improvement|improve
+工程|ステップ	paso|etapa|proceso	step|process|stage
+データ	datos	data
+データセット	conjunto de datos	dataset
+ラベル	etiqueta	label
+推論	inferencia	inference
+生成	generación|generar	generation|generate
+要約	resumen|resumir	summary|summarize
+翻訳	traducción|traducir	translation|translate
+埋め込み	embedding|incrustación|vector de representación	embedding
+類似度	similitud	similarity
+スコア	puntuación	score
+人間	humano|persona	human
+承認	aprobación|aprobar	approval|approve

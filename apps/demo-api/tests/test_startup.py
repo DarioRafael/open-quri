@@ -254,3 +254,50 @@ class TestCreateAppEmbeddingModelCheck:
 
         assert exc_info.value.found == OPENAI_EMBEDDING_MODEL
         assert exc_info.value.expected == GEMINI_EMBEDDING_MODEL
+
+
+class TestCrossLingualSearchSettings:
+    """言語をまたぐ検索（SEARCH_MODE=hybrid と GLOSSARY_PATH）"""
+
+    def test_既定ではキーワード検索とベクトル検索を別々に使う(self) -> None:
+        settings = AgentSettings(_env_file=None)
+
+        assert settings.search_mode == "separate"
+        assert settings.glossary_path == ""
+
+    async def test_hybridと用語集を指定しても起動できる(
+        self, materials_dir: Path, tmp_path: Path, connections: list[sqlite3.Connection]
+    ) -> None:
+        conn = await _connect_index_built_with(GEMINI_EMBEDDING_MODEL, materials_dir, tmp_path)
+        connections.append(conn)
+        glossary = tmp_path / "glossary.tsv"
+        glossary.write_text(
+            "ニューラルネットワーク\tred neuronal\tneural network\n", encoding="utf-8"
+        )
+        settings = AgentSettings(
+            llm_provider="gemini",
+            gemini_api_key="gemini-fake-key",
+            answer_agent_model_name="gemini-3.5-flash-lite",
+            chat_db_path=str(tmp_path / "chat.sqlite"),
+            search_mode="hybrid",
+            glossary_path=str(glossary),
+        )
+
+        assert create_app(settings, index_conn=conn) is not None
+
+    async def test_用語集のファイルがなければ起動に失敗する(
+        self, materials_dir: Path, tmp_path: Path, connections: list[sqlite3.Connection]
+    ) -> None:
+        conn = await _connect_index_built_with(GEMINI_EMBEDDING_MODEL, materials_dir, tmp_path)
+        connections.append(conn)
+        settings = AgentSettings(
+            llm_provider="gemini",
+            gemini_api_key="gemini-fake-key",
+            answer_agent_model_name="gemini-3.5-flash-lite",
+            chat_db_path=str(tmp_path / "chat.sqlite"),
+            search_mode="hybrid",
+            glossary_path=str(tmp_path / "missing.tsv"),
+        )
+
+        with pytest.raises(FileNotFoundError):
+            create_app(settings, index_conn=conn)

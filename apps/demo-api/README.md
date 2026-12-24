@@ -40,6 +40,8 @@ PUBLIC_BASE_URL=http://localhost:8001  # 既定値（教材ファイルの配信
 CORS_ORIGINS=http://localhost:5173     # 既定値（learning-app の dev サーバ origin。複数はカンマ区切り）
 QURI_TRACE=1                           # 任意（回答までの流れを書き出す。後述「トレースを読む」）
 QURI_TRACE_FILE=data/traces.jsonl      # 既定値（トレースの書き出し先）
+SEARCH_MODE=separate                   # 既定値（hybrid にすると言語をまたぐ検索。後述「言語をまたぐ検索」）
+GLOSSARY_PATH=                         # 任意（教材の用語の対訳表。例: glossary/ja_es_en.tsv）
 
 uv run uvicorn "src.main:create_app" --factory --reload --host 127.0.0.1 --port 8001
 ```
@@ -52,6 +54,22 @@ uv run uvicorn "src.main:create_app" --factory --reload --host 127.0.0.1 --port 
 - 会話履歴は `chat.sqlite` に保存されます。壊れた場合は削除すれば空の状態で再生成されます
 - バージョン分岐導入前など、現行スキーマと互換性のない `chat.sqlite` は自動移行されません。
   エラーの案内に従って旧DBを削除し、demo-apiを再起動して空のDBを再生成してください
+
+## 言語をまたぐ検索
+
+教材は日本語なので、英語やスペイン語の質問からエージェントが作る検索クエリ（`puerta de calidad` など）は、
+キーワード検索では教材の「品質ゲート」に一致しません。`SEARCH_MODE=hybrid` にすると、
+`keyword_search` と `vector_search` のどちらが呼ばれても次の検索を行います。
+
+1. `GLOSSARY_PATH` の対訳表で、クエリ中の用語を教材の日本語の用語に置き換える
+   （`clase 8` / `lecture 8` は `第8回` に直す。辞書を引くだけでモデルは呼ばない）
+2. 置き換えたクエリで、キーワード検索（一致した語の idf の和で並べる）とベクトル検索
+   （元の文に日本語の用語を足したもの）を両方実行する
+3. 二つの結果を Reciprocal Rank Fusion（順位の逆数の和）で一つにまとめ、上位 5 件を返す
+
+対訳表 `glossary/ja_es_en.tsv` は、1 行に日本語・スペイン語・英語の 3 列をタブ区切りで書きます。
+別名は `|` で区切り、日本語の列の先頭が検索に使う用語になります。
+既定（`separate`）では matsuolab/quri と同じく、二つのツールが別々の検索のままです。
 
 ## トレースを読む
 

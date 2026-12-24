@@ -4,6 +4,7 @@ matsuolab/quri の検索ツールの挙動仕様を sqlite で再現する:
 
 - keyword 検索: `PostgresKeywordSearchTool` の ILIKE 検索を LIKE で再現。
   トークン OR マッチ + ヒット数降順、score は 1.0 固定。
+  weighting="idf" のときは、一致した語の idf（珍しさ）の和で並べ、その和を score にする。
 - vector 検索: `S3VectorsMaterialSearchTool` を総当たりコサイン類似度で再現。
   チャンク一致をブロック全文に展開する（Small-to-Big）。
 - visible フィルタは検索層では行わない（出典表示の境界はエンジン側。
@@ -13,10 +14,11 @@ matsuolab/quri の検索ツールの挙動仕様を sqlite で再現する:
 
 import asyncio
 import logging
+import math
 import shlex
 import sqlite3
 from array import array
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from quri_chat_core.domain.retrieval import RetrievedBlock
@@ -111,12 +113,25 @@ def _row_to_block(
     )
 
 
-class SqliteKeywordRetriever:
-    """LIKE による教材キーワード検索（matsuolab/quri の PostgresKeywordSearchTool 互換）"""
+KeywordWeighting = Literal["count", "idf"]
 
-    def __init__(self, conn: sqlite3.Connection, *, top_k: int = 5):
+
+class SqliteKeywordRetriever:
+    """LIKE による教材キーワード検索（matsuolab/quri の PostgresKeywordSearchTool 互換）
+
+    weighting:
+        count: 一致した語の数で並べる（matsuolab/quri と同じ）
+        idf: 一致した語の idf の和で並べる。idf(語) = ln((N + 1) / (df(語) + 1))、
+            N は全ブロック数、df はその語を含むブロック数。「の」「model」のように
+            どこにでも出てくる語より、「品質ゲート」のように少ない教材にしか出てこない語の一致を重く見る
+    """
+
+    def __init__(
+        self, conn: sqlite3.Connection, *, top_k: int = 5, weighting: KeywordWeighting = "count"
+    ):
         self._conn = conn
         self._top_k = top_k
+        self._weighting = weighting
 
     async def search(
         self,
@@ -146,8 +161,13 @@ class SqliteKeywordRetriever:
         where_like = (
             like_clauses[0] if len(like_clauses) == 1 else "(" + " OR ".join(like_clauses) + ")"
         )
+        if self._weighting == "idf":
+            weights = self._idf_weights(params)
+        else:
+            weights = [1.0] * len(params)
         hit_count_expr = " + ".join(
-            f"CASE WHEN {clause} THEN 1 ELSE 0 END" for clause in like_clauses
+            f"CASE WHEN {clause} THEN {weight!r} ELSE 0 END"
+            for clause, weight in zip(like_clauses, weights, strict=True)
         )
         # hit_count_expr 内のプレースホルダにも同じ値を渡す
         params = params + params
@@ -170,9 +190,27 @@ class SqliteKeywordRetriever:
         params.append(self._top_k)
 
         rows = self._conn.execute(sql, params).fetchall()
-        results = [_row_to_block(row, retrieval_source="keyword", score=1.0) for row in rows]
+        results = [
+            _row_to_block(
+                row,
+                retrieval_source="keyword",
+                score=float(row["hit_count"]) if self._weighting == "idf" else 1.0,
+            )
+            for row in rows
+        ]
         logger.info("キーワード検索完了: query=%r, 件数=%d", query, len(results))
         return results
+
+    def _idf_weights(self, patterns: list[Any]) -> list[float]:
+        """LIKE パターンごとの idf。スコープに関係なく全ブロックで数える"""
+        total = self._conn.execute("SELECT COUNT(*) FROM blocks").fetchone()[0]
+        weights = []
+        for pattern in patterns:
+            df = self._conn.execute(
+                "SELECT COUNT(*) FROM blocks WHERE content LIKE ? ESCAPE '\\'", (pattern,)
+            ).fetchone()[0]
+            weights.append(round(math.log((total + 1) / (df + 1)), 6))
+        return weights
 
 
 class SqliteVectorRetriever:

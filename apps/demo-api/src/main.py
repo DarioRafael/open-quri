@@ -11,14 +11,16 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from quri_chat_core.application.chat_engine import ChatEngine
+from quri_chat_core.cross_lingual_search import Glossary, HybridRetriever
 from quri_chat_core.infrastructure.agent_factory import DEFAULT_USAGE_LIMITS
-from quri_chat_core.retriever import build_retrieval_tool_factory
+from quri_chat_core.retriever import Retriever, build_retrieval_tool_factory
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from src.application.chat import ChatUseCase
 from src.config import AgentSettings, LlmProviderName
 from src.infrastructure.catalog_query_service import CatalogQueryService
 from src.infrastructure.chat_db import init_chat_db
+from src.infrastructure.embeddings import Embedder
 from src.infrastructure.index_db import connect_index, ensure_index_embedding_model
 from src.infrastructure.llm_provider import LlmProvider, create_llm_provider
 from src.infrastructure.repositories.thread_repository import SqliteThreadRepository
@@ -67,6 +69,35 @@ def build_trace_log(settings: AgentSettings) -> TraceLog | None:
         index=IndexVersion.of(Path(settings.index_db_path)),
         out=sys.stdout,
     )
+
+
+def build_retrievers(
+    settings: AgentSettings, conn: sqlite3.Connection, embedder: Embedder
+) -> tuple[Retriever, Retriever]:
+    """keyword_search と vector_search の裏で使う検索を組み立てる。
+
+    search_mode=separate: それぞれ LIKE 検索とベクトル検索（matsuolab/quri と同じ）。
+    search_mode=hybrid: 両方のツールで同じ HybridRetriever を使う。用語集（GLOSSARY_PATH）があれば
+    クエリを教材の日本語の用語に直してから、idf で重み付けしたキーワード検索とベクトル検索を統合する。
+
+    Raises:
+        FileNotFoundError: GLOSSARY_PATH のファイルがない場合
+    """
+    if settings.search_mode == "separate":
+        return SqliteKeywordRetriever(conn), SqliteVectorRetriever(conn, embedder)
+    glossary = None
+    if settings.glossary_path:
+        texts = (row[0] or "" for row in conn.execute("SELECT content FROM blocks"))
+        glossary = Glossary.from_tsv(
+            Path(settings.glossary_path), vocabulary=Glossary.vocabulary_from_texts(texts)
+        )
+    hybrid = HybridRetriever(
+        SqliteKeywordRetriever(conn, top_k=10, weighting="idf"),
+        SqliteVectorRetriever(conn, embedder, top_k=10),
+        glossary,
+        top_k=5,
+    )
+    return hybrid, hybrid
 
 
 def create_app(
@@ -119,8 +150,9 @@ def create_app(
         # IndexEmbeddingModelMismatchError を伝播（違うモデルの埋め込みでは検索が的外れになる）
         ensure_index_embedding_model(_index_conn, embedder.model)
         # ツール名・説明は matsuolab/quri の検索ツール（keyword_search_tool / material_search_tool）と同一にする
+        keyword_retriever, vector_retriever = build_retrievers(settings, _index_conn, embedder)
         keyword_factory = build_retrieval_tool_factory(
-            SqliteKeywordRetriever(_index_conn),
+            keyword_retriever,
             tool_name="keyword_search",
             description=(
                 "Search course materials by keyword using ILIKE matching.\n\n"
@@ -131,7 +163,7 @@ def create_app(
             ),
         )
         vector_factory = build_retrieval_tool_factory(
-            SqliteVectorRetriever(_index_conn, embedder),
+            vector_retriever,
             tool_name="vector_search",
             description=(
                 "Search course materials by semantic similarity.\n\nArgs:\n    query: Search query\n"

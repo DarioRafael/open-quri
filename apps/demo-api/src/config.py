@@ -7,6 +7,11 @@ from pydantic_settings import BaseSettings
 # チャット応答と質問の埋め込みに使う API の提供元。索引を作るときにも同じ値を使う
 LlmProviderName = Literal["openai", "gemini"]
 
+# separate: keyword_search と vector_search を別々の検索として使う（matsuolab/quri と同じ）
+# hybrid: どちらのツールでも、用語集で教材の日本語に直したクエリでキーワード検索（idf 重み付け）と
+#         ベクトル検索の両方を実行し、順位を統合して返す（日本語以外の質問でも教材が見つかるように）
+SearchMode = Literal["separate", "hybrid"]
+
 
 class AgentSettings(BaseSettings):
     """アプリケーション設定"""
@@ -23,6 +28,9 @@ class AgentSettings(BaseSettings):
     # 1 にすると、質問ごとに回答までの流れをターミナルと quri_trace_file（JSONL）に書き出す
     quri_trace: bool = False
     quri_trace_file: str = "data/traces.jsonl"
+    search_mode: SearchMode = "separate"
+    # 教材の用語の対訳表（日本語・スペイン語・英語のタブ区切り）。search_mode=hybrid のときに使う。空なら使わない
+    glossary_path: str = ""
 
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
 

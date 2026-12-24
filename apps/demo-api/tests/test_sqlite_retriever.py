@@ -110,6 +110,40 @@ class TestSqliteKeywordRetriever:
         assert results[0].visible is False
 
 
+class TestSqliteKeywordRetrieverIdf:
+    """weighting="idf": 多くの教材に出てくる語より、少ない教材にしか出てこない語の一致を重く見る"""
+
+    async def test_珍しい語に一致したブロックがよくある語に一致したブロックより先になる(
+        self, index_conn: sqlite3.Connection
+    ) -> None:
+        retriever = SqliteKeywordRetriever(index_conn, weighting="idf")
+
+        results = await retriever.search("ニューラル ベイズ")
+
+        assert len(results) >= 2
+        assert "ベイズ" in results[0].content
+        assert results[0].score > results[-1].score > 0
+
+    async def test_既定の重み付けは一致した語の数のまま(
+        self, index_conn: sqlite3.Connection
+    ) -> None:
+        results = await SqliteKeywordRetriever(index_conn).search("ニューラル ベイズ")
+
+        assert all(block.score == 1.0 for block in results)
+
+    async def test_idfでもスコープの外のブロックは返らない(
+        self, index_conn: sqlite3.Connection
+    ) -> None:
+        retriever = SqliteKeywordRetriever(index_conn, weighting="idf")
+
+        results = await retriever.search(
+            "ニューラル ベイズ", course_slug="ml-basics", lecture_slug="nn"
+        )
+
+        assert results
+        assert all(b.lecture_slug == "nn" for b in results)
+
+
 class TestSqliteVectorRetriever:
     async def test_類似ブロックがスコア降順で返る(self, index_conn: sqlite3.Connection) -> None:
         retriever = SqliteVectorRetriever(index_conn, FakeEmbedder(), top_k=3)
