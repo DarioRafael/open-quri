@@ -88,10 +88,11 @@ class QueryExpansion:
         return " ".join(tokens[:_MAX_KEYWORD_TOKENS]) or self.original
 
     def vector_query(self) -> str:
-        """ベクトル検索用: 元の文の意味を残し、日本語の用語を括弧で足す"""
-        if not self.japanese_terms:
+        """ベクトル検索用: 元の文の意味を残し、元の文にない日本語の用語だけを括弧で足す"""
+        added = [term for term in self.japanese_terms if term not in self.original]
+        if not added:
             return self.original
-        return f"{self.original} ({' '.join(self.japanese_terms)})"
+        return f"{self.original} ({' '.join(added)})"
 
 
 class Glossary:

@@ -68,6 +68,12 @@ class TestGlossaryExpand:
 
         assert expansion.vector_query() == "¿Cómo inicio el servidor? (サーバー)"
 
+    def test_日本語の質問ではベクトル検索用のクエリに同じ用語を重ねない(
+        self, glossary: Glossary
+    ) -> None:
+        assert glossary.expand("パーセプトロン").vector_query() == "パーセプトロン"
+        assert glossary.expand("退行ケース branch").vector_query() == "退行ケース branch (ブランチ)"
+
     def test_用語が見つからなければ元のクエリをそのまま使う(self, glossary: Glossary) -> None:
         expansion = glossary.expand("hola")
 
