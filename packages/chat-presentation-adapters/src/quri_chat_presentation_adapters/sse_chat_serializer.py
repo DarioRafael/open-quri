@@ -200,6 +200,12 @@ async def serialize_chat_stream(
                         if src_doc.document_type == "link" and not src_doc.is_external_link():
                             continue
                         external_url = src_doc.external_url()
+                        # 教材の言語だけ分かるエンジンでは documentLocale のみ載せる（documentId は省略）
+                        locale_field = (
+                            {"documentLocale": src_doc.document_locale}
+                            if src_doc.document_locale is not None
+                            else {}
+                        )
                         yield _sse_event(
                             ChatStreamSourceDocument(
                                 type="source-document",
@@ -211,6 +217,7 @@ async def serialize_chat_stream(
                                 documentType=DocumentType(src_doc.document_type),
                                 externalUrl=AnyUrl(external_url) if external_url else None,
                                 pageNumber=src_doc.page_number,
+                                **locale_field,
                             ),
                             # ドキュメント（documentId / documentLocale）を知らないエンジンでは未指定のまま省略する。
                             # null を出すと、クライアントが「固定先不明」と解釈して引用を開けなくなる

@@ -273,6 +273,7 @@
   "prompt_input_no_available": "追加可能な情報源がありません",
 
   "citation_sources_count": "{count}件の引用元",
+  "citation_source_language": "{language}の資料",
 
   "quiz_start_heading": "理解度チェック",
   "quiz_start_callout": "実施状況やスコアは修了要件には影響しません",

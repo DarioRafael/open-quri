@@ -273,6 +273,7 @@
   "prompt_input_no_available": "No hay fuentes disponibles para adjuntar",
 
   "citation_sources_count": "{count} fuentes citadas",
+  "citation_source_language": "Material en {language}",
 
   "quiz_start_heading": "Autoevaluación",
   "quiz_start_callout": "Ni realizar la autoevaluación ni tu puntuación afectan a los requisitos para completar el curso",

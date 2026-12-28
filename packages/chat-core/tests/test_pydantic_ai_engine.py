@@ -931,6 +931,25 @@ class TestStreamResponseWithToolFactories:
         )
         assert last_delta_idx < first_src_idx
 
+    async def test_引用元に教材の本文の言語を付ける(self) -> None:
+        japanese_id = UUID("22222222-2222-2222-2222-222222222222")
+        english_id = UUID("33333333-3333-3333-3333-333333333333")
+        blocks = [
+            _make_block(block_id=japanese_id, content="品質ゲートの段階0と段階1の違い"),
+            _make_block(
+                block_id=english_id,
+                content="The quality gate runs the regression cases with the model.",
+            ),
+        ]
+        engine = _make_scripted_engine(
+            blocks, used_block_ids=[japanese_id, english_id], result_text="回答"
+        )
+
+        events = [event async for event in engine.stream_response("質問", (), resolved_scope=None)]
+
+        source_docs = [event for event in events if isinstance(event, SourceDocument)]
+        assert [doc.document_locale for doc in source_docs] == ["ja", "en"]
+
     async def test_only_declared_used_block_becomes_source_document(self) -> None:
         """回答根拠として申告された block だけが SourceDocument になる"""
         used_block_id = UUID("22222222-2222-2222-2222-222222222222")

@@ -70,6 +70,7 @@ from quri_chat_core.infrastructure.figure_load_limits import FigureLoadLimits
 from quri_chat_core.infrastructure.figure_review import FigureBlockReviewer, review_figure
 from quri_chat_core.infrastructure.response_language import (
     ResponseLanguageReminder,
+    detect_text_language,
     resolve_response_language,
     response_language_instruction,
 )
@@ -266,6 +267,7 @@ def _build_source_documents(cited_blocks: list[RetrievedBlock]) -> list[SourceDo
                 document_type=document_type,
                 source_uri=block.source_uri,
                 page_number=block.page_number,
+                document_locale=detect_text_language(block.content),
             )
         )
     return docs

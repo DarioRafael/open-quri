@@ -3,6 +3,7 @@ import { FileText, ExternalLink, ChevronDown } from 'lucide-react'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { cn } from '@/lib/utils'
 import { useTranslation } from '@/i18n/messages'
+import { useLocaleStore, useUiLocale } from '@/stores/localeStore'
 
 /** 引用元1件のデータ */
 export interface CitationSourceItem {
@@ -64,11 +65,39 @@ function CitationSourcesTrigger({ count }: { count: number }) {
   )
 }
 
+/** 言語コードを表示言語での言語名にする (例: ja → japonés)。名前を出せない環境ではコードを返す */
+function languageName(code: string, uiLocale: string): string {
+  try {
+    return new Intl.DisplayNames([uiLocale], { type: 'language' }).of(code) ?? code
+  } catch {
+    return code
+  }
+}
+
+/** 教材の言語が学習者の表示言語と違うときだけ、言語コードのラベル (JA など) を出す */
+function CitationSourceLanguage({ documentLocale }: { documentLocale?: string | null }) {
+  const t = useTranslation()
+  const locale = useLocaleStore((s) => s.locale)
+  const uiLocale = useUiLocale()
+  if (!documentLocale || documentLocale === locale) return null
+  const label = t('citation_source_language', { language: languageName(documentLocale, uiLocale) })
+  return (
+    <span
+      title={label}
+      aria-label={label}
+      className="shrink-0 rounded-sm border border-border px-1 text-[10px] font-medium leading-4 text-foreground/60"
+    >
+      {documentLocale.toUpperCase()}
+    </span>
+  )
+}
+
 function CitationSourceCard({
   title,
   pageNumber,
   documentType,
   externalUrl,
+  documentLocale,
   onFileClick,
 }: Omit<CitationSourceItem, 'materialId' | 'excerpt'> & { onFileClick?: () => void }) {
   const isLink = documentType === 'link'
@@ -83,7 +112,10 @@ function CitationSourceCard({
       ) : (
         <FileText className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
       )}
-      <span className="truncate">{title}</span>
+      <span className="truncate" lang={documentLocale ?? undefined}>
+        {title}
+      </span>
+      <CitationSourceLanguage documentLocale={documentLocale} />
       {pageNumber != null && (
         <span className="shrink-0 text-xs text-foreground/60">p.{pageNumber}</span>
       )}

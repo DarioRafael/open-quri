@@ -102,7 +102,7 @@ def _citations_to_json(citations: tuple[SourceDocument, ...]) -> str | None:
     """SourceDocument タプルを JSON 文字列に変換する。
 
     安定したフィールドのみ永続化する: source_type, media_type, title, excerpt,
-    material_id, page_number。document_type / source_uri は永続化せず、読み取り時は
+    material_id, page_number, document_locale。document_type / source_uri は永続化せず、読み取り時は
     SourceDocument のデフォルト（file / 空文字）に戻る（matsuolab/quri #683 と同方針）。
     """
     if not citations:
@@ -116,6 +116,7 @@ def _citations_to_json(citations: tuple[SourceDocument, ...]) -> str | None:
                 "excerpt": c.excerpt,
                 "material_id": str(c.material_id),
                 "page_number": c.page_number,
+                "document_locale": c.document_locale,
             }
             for c in citations
         ]
@@ -140,6 +141,7 @@ def _json_to_citations(s: str | None, message_id: UUID) -> tuple[SourceDocument,
                 excerpt=item["excerpt"],
                 material_id=UUID(item["material_id"]),
                 page_number=item.get("page_number"),
+                document_locale=item.get("document_locale"),
             )
             for item in data
         )

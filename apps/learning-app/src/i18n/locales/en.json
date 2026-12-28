@@ -273,6 +273,7 @@
   "prompt_input_no_available": "No sources available to attach",
 
   "citation_sources_count": "{count} citations",
+  "citation_source_language": "Material in {language}",
 
   "quiz_start_heading": "Understanding check",
   "quiz_start_callout": "Neither completion nor your score affects course progress",

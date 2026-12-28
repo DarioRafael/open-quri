@@ -1,8 +1,9 @@
-import { describe, it, expect, vi } from 'vitest'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { CitationSources } from '@/components/ui/citation-sources'
 import type { CitationSourceItem } from '@/components/ui/citation-sources'
+import { useLocaleStore } from '@/stores/localeStore'
 
 const makeSources = (overrides: Partial<CitationSourceItem>[] = []): CitationSourceItem[] =>
   overrides.map((o, i) => ({
@@ -220,6 +221,43 @@ describe('CitationSources', () => {
       await user.click(screen.getByText('1件の引用元'))
 
       expect(screen.getByRole('button', { name: /旧型式の教材/ })).toBeInTheDocument()
+    })
+  })
+
+  describe('引用元の教材の言語', () => {
+    afterEach(() => {
+      useLocaleStore.setState({ locale: 'ja' })
+    })
+
+    it('表示言語と違う言語の教材には言語のラベルを付ける', async () => {
+      useLocaleStore.setState({ locale: 'es' })
+      const user = userEvent.setup()
+      render(<CitationSources sources={makeSources([{ documentLocale: 'ja', pageNumber: 37 }])} />)
+
+      await user.click(screen.getByText('1 fuentes citadas'))
+
+      const badge = screen.getByText('JA')
+      expect(badge).toBeVisible()
+      expect(badge).toHaveAttribute('title', 'Material en japonés')
+    })
+
+    it('表示言語と同じ言語の教材にはラベルを付けない', async () => {
+      const user = userEvent.setup()
+      render(<CitationSources sources={makeSources([{ documentLocale: 'ja' }])} />)
+
+      await user.click(screen.getByText('1件の引用元'))
+
+      expect(screen.queryByText('JA')).not.toBeInTheDocument()
+    })
+
+    it('言語が分からない教材にはラベルを付けない', async () => {
+      useLocaleStore.setState({ locale: 'es' })
+      const user = userEvent.setup()
+      render(<CitationSources sources={makeSources([{}])} />)
+
+      await user.click(screen.getByText('1 fuentes citadas'))
+
+      expect(screen.queryByTitle(/^Material en/)).not.toBeInTheDocument()
     })
   })
 })

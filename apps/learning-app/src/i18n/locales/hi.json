@@ -273,6 +273,7 @@
   "prompt_input_no_available": "जोड़ने के लिए कोई स्रोत उपलब्ध नहीं है",
 
   "citation_sources_count": "{count} संदर्भ",
+  "citation_source_language": "{language} में सामग्री",
 
   "quiz_start_heading": "समझ की जाँच",
   "quiz_start_callout": "इसे पूरा करने या इसमें मिले अंकों से पाठ्यक्रम पूरा करने की शर्तों पर कोई असर नहीं पड़ता",

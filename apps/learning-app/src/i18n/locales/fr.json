@@ -273,6 +273,7 @@
   "prompt_input_no_available": "Aucune source disponible à joindre",
 
   "citation_sources_count": "Sources citées : {count}",
+  "citation_source_language": "Support en {language}",
 
   "quiz_start_heading": "Test de compréhension",
   "quiz_start_callout": "Ni votre participation ni votre score n’influencent la validation du cours",

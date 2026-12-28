@@ -90,6 +90,11 @@ def _detect(text: str) -> ResponseLanguage | None:
     return latin
 
 
+def detect_text_language(text: str) -> ResponseLanguage | None:
+    """教材の本文などの言語を返す。決められないときは None。"""
+    return _detect(text)
+
+
 def resolve_response_language(
     message: str, history: Sequence[Message], *, fallback: str | None = None
 ) -> ResponseLanguage | None:

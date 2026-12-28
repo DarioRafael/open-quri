@@ -166,6 +166,29 @@ class TestNormalSequence:
         assert "documentId" not in src
         assert "documentLocale" not in src
 
+    async def test_教材の言語が分かる引用はdocumentLocaleを載せる(self) -> None:
+        citation = SourceDocument(
+            source_type="material",
+            media_type="application/pdf",
+            title="第8回 講義資料",
+            excerpt="品質ゲート",
+            material_id=uuid4(),
+            page_number=37,
+            document_locale="ja",
+        )
+        chunks = await _collect(
+            _aiter(
+                [
+                    ThreadConfirmed(thread_id=ThreadId(value=uuid4())),
+                    _completed(citations=(citation,)),
+                ]
+            )
+        )
+        src = next(e for e in _parse(chunks) if e["type"] == "source-document")
+        assert src["documentLocale"] == "ja"
+        # 版（ドキュメント）は知らないので documentId は省略のまま
+        assert "documentId" not in src
+
     async def test_file_citation_は_documentType_file_externalUrl_なし(self) -> None:
         """FileDocument の citation は documentType=file・externalUrl=null になる（#683）"""
         citation = SourceDocument(

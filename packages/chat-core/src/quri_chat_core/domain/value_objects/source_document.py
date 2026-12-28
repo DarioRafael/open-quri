@@ -44,6 +44,8 @@ class SourceDocument:
     document_type: DocumentTypeLiteral = "file"
     source_uri: str = ""
     page_number: int | None = None
+    # 引用した教材の本文の言語（ja / en など）。学習者の言語と違うときに画面で示す。判定できなければ None
+    document_locale: str | None = None
 
     def is_external_link(self) -> bool:
         """HTTP(S) で開ける LinkDocument の引用元かを判定する。

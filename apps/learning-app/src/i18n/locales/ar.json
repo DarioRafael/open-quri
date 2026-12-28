@@ -273,6 +273,7 @@
   "prompt_input_no_available": "لا توجد مصادر متاحة للإرفاق",
 
   "citation_sources_count": "عدد المصادر المستشهد بها: {count}",
+  "citation_source_language": "مادة باللغة {language}",
 
   "quiz_start_heading": "اختبار الفهم",
   "quiz_start_callout": "لا يؤثر الإكمال أو النتيجة في متطلبات إكمال الدورة",
