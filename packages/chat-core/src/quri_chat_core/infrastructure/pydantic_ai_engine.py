@@ -336,6 +336,8 @@ class PydanticAIChatEngine:
         message: str,
         history: tuple[Message, ...],
         resolved_scope: ResolvedScope | None = None,
+        *,
+        response_locale: str | None = None,
     ) -> AsyncIterator[ChatEngineEvent]:
         """reasoning/tool/TextDelta/SourceDocument イベントを逐次 yield する。
 
@@ -355,7 +357,7 @@ class PydanticAIChatEngine:
             resolved_scope, figures_enabled=self._figures_enabled
         )
         # 教材が日本語のため、言語の判定をモデルに任せると日本語で答えやすい。コードで決めて明示する
-        response_language = resolve_response_language(message, history)
+        response_language = resolve_response_language(message, history, fallback=response_locale)
         if response_language is not None:
             instructions = f"{instructions}\n\n{response_language_instruction(response_language)}"
         if self._extra_instructions:

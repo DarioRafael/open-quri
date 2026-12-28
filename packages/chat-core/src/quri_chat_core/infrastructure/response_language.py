@@ -9,7 +9,7 @@
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 from pydantic_ai import RunContext
 from pydantic_ai.capabilities import AbstractCapability
@@ -90,11 +90,16 @@ def _detect(text: str) -> ResponseLanguage | None:
     return latin
 
 
-def resolve_response_language(message: str, history: Sequence[Message]) -> ResponseLanguage | None:
+def resolve_response_language(
+    message: str, history: Sequence[Message], *, fallback: str | None = None
+) -> ResponseLanguage | None:
     """回答を書く言語を返す。決められないときは None（システムプロンプトの規則に任せる）。
 
+    優先順位: 質問の言語 → 直前の学習者の質問の言語 → 画面の表示言語（fallback）。
     「LoRA?」のように手がかりのない短い質問は、直前の学習者の質問の言語を引き継ぐ。
     前の回答は日本語に流れていることがあるので、手がかりにしない。
+    学習者が書いた言葉を優先し、画面の表示言語は最後の手がかりにする
+    （日本語の画面で英語の質問をした人には英語で答える）。
     """
     language = _detect(message)
     if language is not None:
@@ -104,6 +109,8 @@ def resolve_response_language(message: str, history: Sequence[Message]) -> Respo
             language = _detect(earlier.content)
             if language is not None:
                 return language
+    if fallback in _LANGUAGE_NAMES:
+        return cast(ResponseLanguage, fallback)
     return None
 
 

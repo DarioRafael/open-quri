@@ -140,6 +140,7 @@ async def stream_chat(
         resolved_scope=resolved_scope,
         references=domain_references,
         parent=domain_parent,
+        display_locale=await thread_repo.get_display_locale(),
     )
 
     # assistant メッセージ UUID を事前採番（SSE と DB を貫通）

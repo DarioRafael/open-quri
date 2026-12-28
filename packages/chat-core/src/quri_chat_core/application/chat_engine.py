@@ -25,6 +25,8 @@ class ChatEngine(Protocol):
         message: str,
         history: tuple[Message, ...],
         resolved_scope: ResolvedScope | None = None,
+        *,
+        response_locale: str | None = None,
     ) -> AsyncIterator[ChatEngineEvent]:
         """LLMからのストリーミング回答を生成する
 
@@ -32,6 +34,8 @@ class ChatEngine(Protocol):
             message: ユーザーからの新しいメッセージ
             history: 過去のメッセージ履歴（古い順）
             resolved_scope: 解決済みスコープ情報（コース名・講義名・slug）
+            response_locale: 学習者が選んだ画面の表示言語（ja / en / es など）。
+                質問からも直前の質問からも言語を決められないときに、回答の言語に使う
 
         Yields:
             ChatEngineEvent（TextDelta / SourceDocument / ReasoningStarted /

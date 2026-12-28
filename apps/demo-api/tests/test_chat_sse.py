@@ -219,7 +219,7 @@ class _FailingChatEngine(ChatEngine):
         self._error = error
 
     @override
-    async def stream_response(self, message, history, resolved_scope=None):
+    async def stream_response(self, message, history, resolved_scope=None, *, response_locale=None):
         from quri_chat_core.application.chat_engine_event import TextDelta
 
         yield TextDelta(content="途中まで")

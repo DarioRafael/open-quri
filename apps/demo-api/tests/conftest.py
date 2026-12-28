@@ -132,13 +132,18 @@ class FakeChatEngine:
     ):
         self._response_text = response_text
         self._citations = citations or []
+        # 呼び出しごとに受け取った画面の表示言語（response_locale）
+        self.response_locales: list[str | None] = []
 
     async def stream_response(
         self,
         message: str,  # noqa: ARG002
         history: tuple[Message, ...],  # noqa: ARG002
         resolved_scope: ResolvedScope | None = None,  # noqa: ARG002
+        *,
+        response_locale: str | None = None,
     ) -> AsyncIterator:
+        self.response_locales.append(response_locale)
         yield TextDelta(content=self._response_text)
         for citation in self._citations:
             yield citation

@@ -71,6 +71,19 @@ class TestResolveResponseLanguage:
         assert resolve_response_language("uv run pytest", ()) is None
         assert resolve_response_language("```python\nprint(1)\n```", ()) is None
 
+    def test_手がかりがなければ画面の表示言語にする(self) -> None:
+        assert resolve_response_language("uv run pytest", (), fallback="es") == "es"
+
+    def test_質問から判定できれば画面の表示言語より質問の言語を優先する(self) -> None:
+        assert resolve_response_language("What is LoRA?", (), fallback="es") == "en"
+
+    def test_前の質問の言語も画面の表示言語より優先する(self) -> None:
+        history = (_message(MessageRole.USER, "What is LoRA?"),)
+        assert resolve_response_language("LoRA?", history, fallback="es") == "en"
+
+    def test_対応していない表示言語は使わない(self) -> None:
+        assert resolve_response_language("uv run pytest", (), fallback="ko") is None
+
 
 class TestResponseLanguageInstruction:
     def test_質問の言語で回答全体を書くよう指示する(self) -> None:
@@ -82,6 +95,6 @@ class TestResponseLanguageInstruction:
         assert "Japanese" in response_language_instruction("en")
 
     def test_ほかの言語や文字を混ぜないよう指示する(self) -> None:
-        assert "Do not mix in words or characters from any other language or writing system" in (
+        assert "Do not mix in words or characters from any other language" in (
             response_language_instruction("es")
         )

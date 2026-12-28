@@ -49,6 +49,8 @@ class ChatInput:
     # None=アクティブパス末端を親とする通常送信。SequenceParent はその親→root を文脈に
     # 再生成（第二階層以降の編集）、RootParent は文脈なしで第一階層に作成（第一階層の編集）。
     parent: ParentRef | None = None
+    # 学習者が選んだ画面の表示言語。質問の言語を決められないときの回答の言語に使う
+    display_locale: str | None = None
 
 
 class TraceRecorder(Protocol):
@@ -146,7 +148,10 @@ class ChatUseCase:
             self._trace_recorder.begin()
         async for event in reducer.reduce(
             self._engine.stream_response(
-                input_data.message, history, resolved_scope=input_data.resolved_scope
+                input_data.message,
+                history,
+                resolved_scope=input_data.resolved_scope,
+                response_locale=input_data.display_locale,
             )
         ):
             yield event

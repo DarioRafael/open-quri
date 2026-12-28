@@ -227,7 +227,7 @@ class TestBuildSystemPrompt:
 class TestResponseLanguageInstruction:
     """質問の言語で答えるよう、毎回の指示に入れるかのテスト"""
 
-    async def _instructions_sent(self, message: str) -> str:
+    async def _instructions_sent(self, message: str, response_locale: str | None = None) -> str:
         sent: list[str] = []
 
         async def capture(  # pragma: no cover
@@ -237,7 +237,9 @@ class TestResponseLanguageInstruction:
             yield "回答"
 
         engine = PydanticAIChatEngine(model=FunctionModel(stream_function=capture))
-        async for _ in engine.stream_response(message, (), resolved_scope=None):
+        async for _ in engine.stream_response(
+            message, (), resolved_scope=None, response_locale=response_locale
+        ):
             pass
         return sent[0]
 
@@ -248,6 +250,14 @@ class TestResponseLanguageInstruction:
     async def test_言語を決められない質問では指示を足さない(self) -> None:
         instructions = await self._instructions_sent("uv run pytest")
         assert instructions == _BASE_SYSTEM_PROMPT
+
+    async def test_言語を決められない質問は画面の表示言語で答える指示を渡す(self) -> None:
+        instructions = await self._instructions_sent("uv run pytest", response_locale="es")
+        assert response_language_instruction("es") in instructions
+
+    async def test_質問の言語は画面の表示言語より優先する(self) -> None:
+        instructions = await self._instructions_sent("What is LoRA?", response_locale="ja")
+        assert response_language_instruction("en") in instructions
 
     async def _requests_after_tool(self, message: str) -> list[ModelRequest]:
         """ツールを 1 回呼んだあと回答するモデルで、モデルが受け取った最後のリクエストを順に返す"""

@@ -27,6 +27,8 @@ class RecordingChatEngine:
         message: str,  # noqa: ARG002
         history: tuple[Message, ...],
         resolved_scope: ResolvedScope | None = None,  # noqa: ARG002
+        *,
+        response_locale: str | None = None,  # noqa: ARG002
     ) -> AsyncIterator:
         self.histories.append(tuple(m.content for m in history))
         yield TextDelta(content="テスト応答です。")

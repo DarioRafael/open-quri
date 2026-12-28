@@ -1,6 +1,10 @@
 """ユーザー設定 API のテスト"""
 
+from uuid import uuid4
+
 from httpx import AsyncClient
+
+from tests.conftest import FakeChatEngine
 
 
 class TestGetUserSettings:
@@ -32,13 +36,18 @@ class TestPatchUserSettings:
         response = await client.get("/v1/users/me/settings")
         assert response.json()["display_locale"] == "ja"
 
+    async def test_スペイン語に変更できる(self, client: AsyncClient) -> None:
+        await client.patch("/v1/users/me/settings", json={"display_locale": "es"})
+        response = await client.get("/v1/users/me/settings")
+        assert response.json()["display_locale"] == "es"
+
     async def test_demo_apiが対応していない言語コードは422になる(self, client: AsyncClient) -> None:
-        # demo-api は ja/en のみ対応（available-locales が返す集合の外）
-        response = await client.patch("/v1/users/me/settings", json={"display_locale": "fr"})
+        # demo-api は learning-app に辞書がある 6 言語のみ対応（available-locales が返す集合の外）
+        response = await client.patch("/v1/users/me/settings", json={"display_locale": "ko"})
         assert response.status_code == 422
 
     async def test_未対応の言語コードでは設定が変更されない(self, client: AsyncClient) -> None:
-        await client.patch("/v1/users/me/settings", json={"display_locale": "fr"})
+        await client.patch("/v1/users/me/settings", json={"display_locale": "ko"})
         response = await client.get("/v1/users/me/settings")
         assert response.json()["display_locale"] == "ja"
 
@@ -53,7 +62,7 @@ class TestListMyAvailableLocales:
     async def test_対応言語一覧が昇順で返る(self, client: AsyncClient) -> None:
         response = await client.get("/v1/users/me/available-locales")
         assert response.status_code == 200
-        assert response.json() == {"locales": ["en", "ja"]}
+        assert response.json() == {"locales": ["ar", "en", "es", "fr", "hi", "ja"]}
 
 
 class TestPutUsersMe:
@@ -70,3 +79,26 @@ class TestPutUsersMe:
         assert r1.status_code == 200
         assert r2.status_code == 200
         assert r1.json() == r2.json()
+
+
+class TestDisplayLocaleReachesChat:
+    """画面の表示言語をチャットに渡す（質問の言語を決められないときの回答の言語）"""
+
+    async def test_チャットに画面の表示言語を渡す(
+        self, client: AsyncClient, fake_engine: FakeChatEngine
+    ) -> None:
+        await client.patch("/v1/users/me/settings", json={"display_locale": "es"})
+
+        response = await client.post(
+            "/v1/chat", json={"message": "uv run pytest", "request_token": str(uuid4())}
+        )
+
+        assert response.status_code == 200
+        assert fake_engine.response_locales == ["es"]
+
+    async def test_表示言語を変えていなければjaを渡す(
+        self, client: AsyncClient, fake_engine: FakeChatEngine
+    ) -> None:
+        await client.post("/v1/chat", json={"message": "LoRA?", "request_token": str(uuid4())})
+
+        assert fake_engine.response_locales == ["ja"]

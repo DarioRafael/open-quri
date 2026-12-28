@@ -19,9 +19,10 @@ router = APIRouter(prefix="/v1/users", tags=["users"])
 DEMO_USER_EXTERNAL_ID = "00000000-0000-0000-0000-000000000001"
 
 # open-quri の demo-api はコース登録を持たない単一ユーザーのため、
-# quri 本体のようなコース対応言語の和集合ではなく、demo が持つ教材言語
-# (ja/en。learning-app の辞書も ja/en のみ) を固定の対応言語集合とする
-DEMO_AVAILABLE_LOCALES: frozenset[str] = frozenset({"en", "ja"})
+# quri 本体のようなコース対応言語の和集合ではなく、learning-app に画面の辞書がある
+# 6 言語 (apps/learning-app/src/i18n/locales/*.json) を固定の対応言語集合とする。
+# 教材が日本語だけでも、チャットは表示言語で答え、検索は言語をまたいで教材を探す
+DEMO_AVAILABLE_LOCALES: frozenset[str] = frozenset({"ar", "en", "es", "fr", "hi", "ja"})
 
 
 @router.put("/me", response_model=EnsureCurrentUserResponse)
