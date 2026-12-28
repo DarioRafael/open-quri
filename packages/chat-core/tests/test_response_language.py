@@ -80,3 +80,8 @@ class TestResponseLanguageInstruction:
 
     def test_教材が日本語でも訳して答えるよう指示する(self) -> None:
         assert "Japanese" in response_language_instruction("en")
+
+    def test_ほかの言語や文字を混ぜないよう指示する(self) -> None:
+        assert "Do not mix in words or characters from any other language or writing system" in (
+            response_language_instruction("es")
+        )

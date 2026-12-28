@@ -115,7 +115,8 @@ def response_language_instruction(language: ResponseLanguage) -> str:
         f"Write the whole answer in {name}, even though the course materials and the search "
         "results are in Japanese: translate what you take from them. Keep Japanese only for "
         "names the student must find in the materials (material titles, UI labels, commands), "
-        f"and add a {name} translation in parentheses the first time each one appears."
+        f"and add a {name} translation in parentheses the first time each one appears. "
+        "Do not mix in words or characters from any other language or writing system."
     )
 
 
