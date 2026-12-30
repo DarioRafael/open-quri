@@ -1,5 +1,51 @@
 # open-quri
 
+## Final Assignment Work
+
+AIE2026 final assignment **PJTg01 — Multilingual Learning Experience on Quri**. Theme: *no language should be a
+second-class language*. The course materials are in Japanese; this fork makes Quri answer learners in their own
+language, find the right Japanese slide from a question in another language, and show where each citation comes from.
+Spanish is the language studied in depth; the same code works for the six UI languages (ja, en, es, fr, ar, hi).
+
+**What changed** (each item has its own commits and tests, on branch `feat/response-language`)
+
+| # | Change | Where |
+|---|---|---|
+| 1 | Detect the language of the question in code and tell the model to answer in it, even when the search results are Japanese | `packages/chat-core/.../response_language.py` |
+| 2 | Repeat a one-line language reminder right after each tool result (the last thing the model reads) | same file, `ResponseLanguageReminder` |
+| 3 | Cross-language search: a ja/es/en glossary rewrites query terms into the course's Japanese, keyword search is weighted by IDF, and keyword + vector results are merged with Reciprocal Rank Fusion (`SEARCH_MODE=hybrid`) | `packages/chat-core/.../cross_lingual_search.py`, `apps/demo-api` |
+| 4 | Display language in all six UI languages; when a message gives no clue (e.g. only a command), the chat answers in the learner's display language | `apps/demo-api`, `chat-core` |
+| 5 | Citations carry the language of the cited material and the UI shows a `JA` label (tooltip "Material in Japanese", localized) when it differs from the display language | `chat-core`, `chat-presentation-adapters`, `learning-app` |
+
+The default (`SEARCH_MODE=separate`) keeps the original matsuolab/quri search. To try everything, set in
+`apps/demo-api/.env`: `SEARCH_MODE=hybrid` and `GLOSSARY_PATH=glossary/ja_es_en.tsv`
+(details: [apps/demo-api/README.md](apps/demo-api/README.md#言語をまたぐ検索)).
+
+**Results** — 20 course questions written in Japanese, English and Spanish (60 answers), `gemini-3.5-flash-lite`,
+graded by hand against the slide that holds the answer. *Usable* = correct **and** written in the language of the
+question.
+
+| Usable answers | Japanese | English | Spanish |
+|---|---|---|---|
+| Original open-quri | 16 / 20 | 1 / 20 | 8 / 20 |
+| This fork | 18 / 20 | 18 / 20 | 17 / 20 |
+
+- Exact McNemar test, original → fork: Spanish 11 better / 2 worse (p = 0.022); English 18 / 1 (p = 0.0001).
+- Mean input tokens per answer 15,952 → 8,698: about **−39 % cost per answer** (USD 0.0056 → 0.0034 with
+  Gemini 3.5 Flash-Lite; USD 0.0010 → 0.0006 with Amazon Nova Lite). For 200,000 learners × 30 questions a year:
+  about USD 20,000 (Gemini) or USD 3,600 (Nova Lite).
+- **Direct vs. through English.** The same 20 Spanish questions answered directly in Spanish, or answered in English
+  and then machine-translated to Spanish: same accuracy (17 vs 18 correct), but the English pivot is 33 % slower,
+  27 % more expensive, mixes "Lecture / Lección / Conferencia" for *clase*, and leaves English labels in 4 of 20
+  answers. Answering directly gives the same content, faster, cheaper and in consistent Spanish.
+
+**Limitations.** Twenty questions per language is a small sample: differences of one or two answers are noise.
+The small model still slips a stray Korean or Chinese character into about 1 in 20 answers; the extra instruction did
+not remove it. The evaluation questions, traces and the course index are not in this repository because they are
+derived from confidential course materials.
+
+---
+
 学習支援サービス Quri の一部を、オープンソースとして公開するリポジトリです。AI × 教育の実験的なアイディアを、誰でも手元で試せる状態にすることを目指します。
 
 ライセンスは [Apache License 2.0](LICENSE) です。
