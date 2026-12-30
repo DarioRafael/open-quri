@@ -17,9 +17,17 @@ Spanish is the language studied in depth; the same code works for the six UI lan
 | 4 | Display language in all six UI languages; when a message gives no clue (e.g. only a command), the chat answers in the learner's display language | `apps/demo-api`, `chat-core` |
 | 5 | Citations carry the language of the cited material and the UI shows a `JA` label (tooltip "Material in Japanese", localized) when it differs from the display language | `chat-core`, `chat-presentation-adapters`, `learning-app` |
 
-The default (`SEARCH_MODE=separate`) keeps the original matsuolab/quri search. To try everything, set in
-`apps/demo-api/.env`: `SEARCH_MODE=hybrid` and `GLOSSARY_PATH=glossary/ja_es_en.tsv`
-(details: [apps/demo-api/README.md](apps/demo-api/README.md#言語をまたぐ検索)).
+**How to run it**
+
+- *Without an API key*: `pnpm install` then `pnpm dev:mock` (MSW mock mode). Ask about "backpropagation": the sample
+  answer cites materials in English and French, so with the UI in Japanese the cards show `EN` and `FR`.
+- *With a real model*: follow [起動](#起動) below (a free Gemini key is enough) and, in `apps/demo-api/.env`, also set
+  `SEARCH_MODE=hybrid` and `GLOSSARY_PATH=glossary/ja_es_en.tsv`. Then `pnpm dev` and open http://localhost:5173.
+  Without these two lines the search stays exactly as in matsuolab/quri
+  (details: [apps/demo-api/README.md](apps/demo-api/README.md#言語をまたぐ検索)).
+- *Switch the language*: user menu (bottom left) → Settings → Language → 日本語 / English / Español / Français /
+  العربية / हिन्दी. The choice is saved on the server. The chat answers in the language you write in; the display
+  language is used only when your message gives no clue (for example, a pasted command).
 
 **Results** — 20 course questions written in Japanese, English and Spanish (60 answers), `gemini-3.5-flash-lite`,
 graded by hand against the slide that holds the answer. *Usable* = correct **and** written in the language of the
@@ -39,10 +47,48 @@ question.
   27 % more expensive, mixes "Lecture / Lección / Conferencia" for *clase*, and leaves English labels in 4 of 20
   answers. Answering directly gives the same content, faster, cheaper and in consistent Spanish.
 
+**Targets** (set from the Japanese baseline and the references below; results on the 20 tuning questions / the 20 new questions)
+
+| Target | Why | Result |
+|---|---|---|
+| 100 % of answers in the language of the question | A wrong-language answer is unusable; response-language errors are a known failure of cross-lingual RAG ([XRAG, 2025](https://arxiv.org/abs/2505.10089)) | 60 / 60 and 60 / 60 ✅ (original: 33 / 60 and 33 / 60) |
+| Usable answers in English and Spanish ≥ the Japanese baseline (16 / 20 = 80 %) | Parity: a learner should not get worse help because of their language | en 90 % / 90 % ✅, es 85 % ✅ / 75 % ❌ |
+| Right slide retrieved for Spanish within 2 questions of Japanese | Cross-lingual retrieval is the main error source in bilingual RAG ([Cross-Lingual Cost, 2025](https://arxiv.org/abs/2507.07543)) | es 10 vs ja 15, es 12 vs ja 17 ❌ |
+| Median latency ≤ 10 s, p95 ≤ 15 s | 10 s is the limit for keeping the user's attention ([Nielsen](https://www.nngroup.com/articles/response-times-3-important-limits/)) | median ≤ 6.5 s, p95 ≤ 13.6 s ✅ |
+| Cost per answer not higher than the original | Quri serves ~200,000 learners a year; multilingual support must not raise the bill | −39 % ✅ |
+| Citation shows the material's language whenever it differs from the UI | The learner must know a source is in another language before opening it | unit tests + screenshots in ja / en / es ✅ |
+
+Two targets are not met for Spanish. Retrieval: the glossary only covers 168 terms and the agent still writes many
+search queries in Spanish (in one case only the word "レベル", without the lecture number). On the new questions, two
+Spanish answers took the homework of lecture 8 for lectures 1 and 3; lectures 1 and 2 are titled 第一回 / 第二回
+(kanji numerals), while the glossary rewrites "clase 1" as 第1回, so keyword search misses them. Next steps: map
+lecture numbers to both spellings, grow the glossary from more lectures, let the agent query in Japanese and in the
+question's language at once, and test a multilingual embedding model; then measure again on questions not used
+before.
+
+**Questions not used for tuning.** 20 new questions on other topics (MCP, LoRA memory, temperature, hallucination,
+rubrics, course rules…), written after the glossary was built and never used to tune anything:
+
+| Usable answers, new questions | Japanese | English | Spanish |
+|---|---|---|---|
+| Original open-quri | 15 / 20 | 3 / 20 | 4 / 20 |
+| This fork | 19 / 20 | 18 / 20 | 15 / 20 |
+
+McNemar, original → fork: Spanish 12 better / 1 worse (p = 0.003), English 15 / 0 (p = 0.00006), all 60 answers
+31 / 1 (p < 0.0001). Mean input tokens per Spanish answer 13,885 → 8,760. One original Spanish answer came back in
+Portuguese.
+
 **Limitations.** Twenty questions per language is a small sample: differences of one or two answers are noise.
 The small model still slips a stray Korean or Chinese character into about 1 in 20 answers; the extra instruction did
 not remove it. The evaluation questions, traces and the course index are not in this repository because they are
 derived from confidential course materials.
+
+**What I would like you to evaluate**
+
+1. Whether answering *directly* in the learner's language (instead of through English) is the right design for Quri.
+2. The measurement: same questions in three languages, hand grading, McNemar tests, a held-out set, and the cost model.
+3. That every change is small, tested, and off by default where it changes behaviour (`SEARCH_MODE`), so it can be
+   merged into Quri step by step.
 
 ---
 
